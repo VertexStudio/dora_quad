@@ -1,7 +1,7 @@
 //! Camera simulation module for depth rendering
 
-use crate::error::SimulationError;
 use crate::environment::Maze;
+use crate::error::SimulationError;
 use nalgebra::{Matrix3, UnitQuaternion, Vector3};
 use rayon::prelude::*;
 

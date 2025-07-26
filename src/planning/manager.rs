@@ -1,11 +1,10 @@
 //! Planner manager and configuration
 
-use crate::error::SimulationError;
 use crate::environment::Obstacle;
+use crate::error::SimulationError;
 use crate::planning::{
     CirclePlanner, HoverPlanner, LandingPlanner, LissajousPlanner, MinimumJerkLinePlanner,
-    MinimumSnapWaypointPlanner, ObstacleAvoidancePlanner, QPpolyTrajPlanner,
-    PlannerType,
+    MinimumSnapWaypointPlanner, ObstacleAvoidancePlanner, PlannerType, QPpolyTrajPlanner,
 };
 use crate::quadrotor::Quadrotor;
 use nalgebra::{UnitQuaternion, Vector3};

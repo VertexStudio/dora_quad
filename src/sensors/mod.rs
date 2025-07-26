@@ -4,4 +4,4 @@ pub mod imu;
 pub use imu::Imu;
 
 pub mod camera;
-pub use camera::{Camera, ray_cast};
+pub use camera::{ray_cast, Camera};

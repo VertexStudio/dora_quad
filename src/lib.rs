@@ -45,31 +45,29 @@
 
 // Module declarations
 pub mod config;
-pub mod error;
-pub mod quadrotor;
-pub mod sensors;
 pub mod control;
 pub mod environment;
+pub mod error;
 pub mod planning;
+pub mod quadrotor;
+pub mod sensors;
 
 // Re-exports for convenience
-pub use error::SimulationError;
-pub use quadrotor::Quadrotor;
-pub use sensors::{Camera, Imu, ray_cast};
 pub use control::PIDController;
 pub use environment::{Maze, Obstacle};
+pub use error::SimulationError;
 pub use planning::{
-    Planner, PlannerType, PlannerManager, PlannerStepConfig,
-    HoverPlanner, MinimumJerkLinePlanner, LissajousPlanner, CirclePlanner, LandingPlanner,
-    ObstacleAvoidancePlanner, MinimumSnapWaypointPlanner, QPpolyTrajPlanner,
-    trajectory::Trajectory,
-    update_planner, create_planner, parse_vector3, parse_f32, parse_usize,
+    create_planner, parse_f32, parse_usize, parse_vector3, trajectory::Trajectory, update_planner,
+    CirclePlanner, HoverPlanner, LandingPlanner, LissajousPlanner, MinimumJerkLinePlanner,
+    MinimumSnapWaypointPlanner, ObstacleAvoidancePlanner, Planner, PlannerManager,
+    PlannerStepConfig, PlannerType, QPpolyTrajPlanner,
 };
+pub use quadrotor::Quadrotor;
+pub use sensors::{ray_cast, Camera, Imu};
 
 // Import necessary external crates
 use nalgebra::{Matrix3, Rotation3, UnitQuaternion, Vector3};
 use rayon::prelude::*;
-use rerun;
 
 /// Logs simulation data to the rerun recording stream
 /// # Arguments
@@ -225,11 +223,8 @@ pub fn log_trajectory(
     rec: &rerun::RecordingStream,
     trajectory: &planning::trajectory::Trajectory,
 ) -> Result<(), SimulationError> {
-    let positions: Vec<(f32, f32, f32)> = trajectory
-        .points
-        .iter()
-        .map(|p| (p.x, p.y, p.z))
-        .collect();
+    let positions: Vec<(f32, f32, f32)> =
+        trajectory.points.iter().map(|p| (p.x, p.y, p.z)).collect();
     rec.log(
         "world/quad/trajectory",
         &rerun::LineStrips3D::new([positions])
@@ -265,7 +260,8 @@ pub fn log_camera_image(rec: &rerun::RecordingStream, camera: &Camera, timestamp
             let original_index = (y * 10) * width + (x * 10);
             let depth_value = camera.depth_buffer[original_index];
             let normalized_depth = if depth_value.is_finite() {
-                ((depth_value - min_depth) / (max_depth - min_depth) * 255.0).clamp(0.0, 255.0) as u8
+                ((depth_value - min_depth) / (max_depth - min_depth) * 255.0).clamp(0.0, 255.0)
+                    as u8
             } else {
                 0
             };
@@ -280,17 +276,14 @@ pub fn log_camera_image(rec: &rerun::RecordingStream, camera: &Camera, timestamp
         rgb_buffer[i * 3 + 1] = val;
         rgb_buffer[i * 3 + 2] = val;
     }
-    
+
     let tensor_data = rerun::TensorData::new(
         vec![down_sampled_height as u64, down_sampled_width as u64, 3],
         rerun::TensorBuffer::U8(rgb_buffer.into()),
     );
-    
-    let image = rerun::Image::from_color_model_and_tensor(
-        rerun::ColorModel::RGB,
-        tensor_data,
-    )
-    .unwrap();
+
+    let image =
+        rerun::Image::from_color_model_and_tensor(rerun::ColorModel::RGB, tensor_data).unwrap();
     let pinhole = rerun::Pinhole::from_focal_length_and_resolution(
         (camera.horizontal_focal_length, camera.vertical_focal_length),
         (camera.resolution.0 as f32, camera.resolution.1 as f32),

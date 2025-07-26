@@ -1,5 +1,5 @@
-use nalgebra::Vector3;
 use dora_quad::*;
+use nalgebra::Vector3;
 /// Main function for the simulation
 fn main() -> Result<(), SimulationError> {
     let mut config_str = "config/quad.yaml";

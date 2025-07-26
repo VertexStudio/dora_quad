@@ -4,26 +4,21 @@ use crate::error::SimulationError;
 use nalgebra::Vector3;
 
 pub mod manager;
-pub use manager::{PlannerManager, PlannerStepConfig, update_planner, create_planner, parse_vector3, parse_f32, parse_usize};
+pub use manager::{
+    create_planner, parse_f32, parse_usize, parse_vector3, update_planner, PlannerManager,
+    PlannerStepConfig,
+};
 
 pub mod hover;
 pub use hover::HoverPlanner;
 
 pub mod trajectory;
 pub use trajectory::{
-    MinimumJerkLinePlanner,
-    LissajousPlanner,  
-    CirclePlanner,
-    LandingPlanner,
-    Trajectory,
+    CirclePlanner, LandingPlanner, LissajousPlanner, MinimumJerkLinePlanner, Trajectory,
 };
 
 pub mod advanced;
-pub use advanced::{
-    ObstacleAvoidancePlanner,
-    MinimumSnapWaypointPlanner,
-    QPpolyTrajPlanner,
-};
+pub use advanced::{MinimumSnapWaypointPlanner, ObstacleAvoidancePlanner, QPpolyTrajPlanner};
 
 /// Trait defining the interface for trajectory planners
 /// # Example
@@ -126,7 +121,6 @@ pub trait Planner {
 /// # Example
 /// ```
 /// use dora_quad::planning::{PlannerType, HoverPlanner};
-/// use dora_quad::planning::HoverPlanner;
 /// let hover_planner : PlannerType = PlannerType::Hover(HoverPlanner{
 ///     target_position: nalgebra::Vector3::new(0.0, 0.0, 1.0),
 ///     target_yaw: 0.0,
