@@ -163,17 +163,14 @@ fn main() -> eyre::Result<()> {
                             "timestamp".to_string(),
                             dora_node_api::Parameter::Float(elapsed as f64),
                         );
-                        // Add color for quadrotor visualization (blue)
-                        metadata
-                            .insert("color_r".to_string(), dora_node_api::Parameter::Integer(0));
-                        metadata
-                            .insert("color_g".to_string(), dora_node_api::Parameter::Integer(0));
                         metadata.insert(
-                            "color_b".to_string(),
-                            dora_node_api::Parameter::Integer(255),
+                            "color".to_string(),
+                            dora_node_api::Parameter::ListInt(vec![0, 0, 255]),
                         );
-                        metadata
-                            .insert("radius".to_string(), dora_node_api::Parameter::Float(0.05));
+                        metadata.insert(
+                            "radii".to_string(),
+                            dora_node_api::Parameter::ListFloat(vec![0.05]),
+                        );
                         node.send_output(
                             DataId::from("quad_points3d".to_owned()),
                             metadata,

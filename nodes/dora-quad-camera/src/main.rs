@@ -69,7 +69,6 @@ impl DepthCamera {
         maze_bounds: Option<(Vector3<f32>, Vector3<f32>)>, // (min, max)
     ) -> Vec<f32> {
         let aspect_ratio = self.width as f32 / self.height as f32;
-        let fov_horizontal = 2.0 * (aspect_ratio * (self.fov_vertical / 2.0).tan()).atan();
 
         // Use hardcoded transform for ray casting (matching original implementation)
         let hardcoded_transform = Matrix3::new(1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0);
@@ -259,10 +258,7 @@ fn main() -> eyre::Result<()> {
                                 &obstacles,
                                 maze_bounds,
                             );
-                            // Convert to f64 for rerun compatibility
-                            let depth_image_f64: Vec<f64> =
-                                depth_image.iter().map(|&d| d as f64).collect();
-                            let depth_array = Float64Array::from(depth_image_f64);
+                            let depth_array = Float32Array::from(depth_image.clone());
 
                             let mut metadata = BTreeMap::new();
                             metadata.insert(

@@ -315,22 +315,13 @@ fn main() -> eyre::Result<()> {
                         if !trajectory_flat.is_empty() {
                             let trajectory_array = Float32Array::from(trajectory_flat);
                             let mut traj_metadata = BTreeMap::new();
-                            // Green color for trajectory
                             traj_metadata.insert(
-                                "color_r".to_string(),
-                                dora_node_api::Parameter::Integer(0),
+                                "color".to_string(),
+                                dora_node_api::Parameter::ListInt(vec![0, 255, 0]),
                             );
                             traj_metadata.insert(
-                                "color_g".to_string(),
-                                dora_node_api::Parameter::Integer(255),
-                            );
-                            traj_metadata.insert(
-                                "color_b".to_string(),
-                                dora_node_api::Parameter::Integer(0),
-                            );
-                            traj_metadata.insert(
-                                "line_width".to_string(),
-                                dora_node_api::Parameter::Float(2.0),
+                                "radius".to_string(),
+                                dora_node_api::Parameter::Float(0.02),
                             );
                             node.send_output(
                                 DataId::from("trajectory_lines3d".to_owned()),
@@ -346,21 +337,14 @@ fn main() -> eyre::Result<()> {
                             desired_position.z,
                         ]);
                         let mut desired_metadata = BTreeMap::new();
-                        // White color for desired position
                         desired_metadata.insert(
-                            "color_r".to_string(),
-                            dora_node_api::Parameter::Integer(255),
+                            "color".to_string(),
+                            dora_node_api::Parameter::ListInt(vec![255, 255, 255]),
                         );
                         desired_metadata.insert(
-                            "color_g".to_string(),
-                            dora_node_api::Parameter::Integer(255),
+                            "radii".to_string(),
+                            dora_node_api::Parameter::ListFloat(vec![0.1]),
                         );
-                        desired_metadata.insert(
-                            "color_b".to_string(),
-                            dora_node_api::Parameter::Integer(255),
-                        );
-                        desired_metadata
-                            .insert("radius".to_string(), dora_node_api::Parameter::Float(0.1));
                         node.send_output(
                             DataId::from("desired_position_points3d".to_owned()),
                             desired_metadata,

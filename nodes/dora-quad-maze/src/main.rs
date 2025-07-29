@@ -236,7 +236,11 @@ fn main() -> eyre::Result<()> {
                                 dora_node_api::Parameter::String("center_half_size".to_string()),
                             );
                             box_metadata
-                                .insert("solid".to_string(), dora_node_api::Parameter::Bool(false)); // Wireframe mode
+                                .insert("solid".to_string(), dora_node_api::Parameter::Bool(false));
+                            box_metadata.insert(
+                                "color".to_string(),
+                                dora_node_api::Parameter::ListInt(vec![100, 100, 100]),
+                            );
 
                             node.send_output(
                                 DataId::from("maze_walls_boxes3d".to_owned()),
@@ -274,20 +278,10 @@ fn main() -> eyre::Result<()> {
                         }
                         let centers_array = Float32Array::from(obstacle_centers);
                         let mut metadata = BTreeMap::new();
-                        // Add visualization metadata for rerun
                         metadata.insert(
-                            "color_r".to_string(),
-                            dora_node_api::Parameter::Integer(255),
+                            "color".to_string(),
+                            dora_node_api::Parameter::ListInt(vec![255, 128, 128]),
                         );
-                        metadata.insert(
-                            "color_g".to_string(),
-                            dora_node_api::Parameter::Integer(128),
-                        );
-                        metadata.insert(
-                            "color_b".to_string(),
-                            dora_node_api::Parameter::Integer(128),
-                        );
-                        // Pass radii as a list
                         metadata.insert(
                             "radii".to_string(),
                             dora_node_api::Parameter::ListFloat(
