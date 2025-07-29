@@ -4,8 +4,12 @@ use nalgebra::{UnitQuaternion, Vector3};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
-use dora_quad::environment::Obstacle;
-use dora_quad::planning::{HoverPlanner, PlannerManager, PlannerStepConfig, PlannerType};
+mod planning;
+use planning::{
+    CirclePlanner, HoverPlanner, LandingPlanner, LissajousPlanner, MinimumJerkLinePlanner,
+    MinimumSnapWaypointPlanner, Obstacle, ObstacleAvoidancePlanner, PlannerManager,
+    PlannerStepConfig, PlannerType, QPpolyTrajPlanner,
+};
 
 #[derive(Debug, Deserialize)]
 struct PlannerScheduleConfig {
@@ -106,8 +110,6 @@ fn create_planner_from_config(
     time: f32,
     obstacles: &[Obstacle],
 ) -> Option<PlannerType> {
-    use dora_quad::planning::*;
-
     let params = &config.params;
 
     // Helper to get f32 from params
@@ -136,6 +138,70 @@ fn create_planner_from_config(
                 }
             })
             .unwrap_or(default)
+    };
+
+    // Helper to get Vec<Vector3> from params
+    let get_vec3_list = |key: &str| -> Vec<Vector3<f32>> {
+        params
+            .get(key)
+            .and_then(|v| v.as_sequence())
+            .and_then(|seq| {
+                seq.iter()
+                    .map(|item| {
+                        item.as_sequence().and_then(|coords| {
+                            if coords.len() >= 3 {
+                                Some(Vector3::new(
+                                    coords[0].as_f64()? as f32,
+                                    coords[1].as_f64()? as f32,
+                                    coords[2].as_f64()? as f32,
+                                ))
+                            } else {
+                                None
+                            }
+                        })
+                    })
+                    .collect::<Option<Vec<_>>>()
+            })
+            .unwrap_or_default()
+    };
+
+    // Helper to get Vec<Vec<f32>> from params (for waypoints with yaw)
+    let get_vec4_list = |key: &str| -> Vec<Vec<f32>> {
+        params
+            .get(key)
+            .and_then(|v| v.as_sequence())
+            .and_then(|seq| {
+                seq.iter()
+                    .map(|item| {
+                        item.as_sequence().and_then(|coords| {
+                            if coords.len() >= 4 {
+                                Some(vec![
+                                    coords[0].as_f64()? as f32,
+                                    coords[1].as_f64()? as f32,
+                                    coords[2].as_f64()? as f32,
+                                    coords[3].as_f64()? as f32,
+                                ])
+                            } else {
+                                None
+                            }
+                        })
+                    })
+                    .collect::<Option<Vec<_>>>()
+            })
+            .unwrap_or_default()
+    };
+
+    // Helper to get Vec<f32> from params
+    let get_f32_vec = |key: &str| -> Vec<f32> {
+        params
+            .get(key)
+            .and_then(|v| v.as_sequence())
+            .and_then(|seq| {
+                seq.iter()
+                    .map(|item| item.as_f64().map(|v| v as f32))
+                    .collect::<Option<Vec<_>>>()
+            })
+            .unwrap_or_default()
     };
 
     match config.planner_type.as_str() {
@@ -194,6 +260,57 @@ fn create_planner_from_config(
             d_target: get_f32("d_target", 0.5),
             max_speed: get_f32("max_speed", 1.0),
         })),
+        "MinimumSnapWaypoint" => {
+            let waypoints = get_vec3_list("waypoints");
+            let yaws = get_f32_vec("yaws");
+            let segment_times = get_f32_vec("segment_times");
+
+            if waypoints.len() < 2 {
+                eprintln!("MinimumSnapWaypoint requires at least 2 waypoints");
+                return None;
+            }
+
+            match MinimumSnapWaypointPlanner::new(waypoints, yaws, segment_times, time) {
+                Ok(planner) => Some(PlannerType::MinimumSnapWaypoint(planner)),
+                Err(e) => {
+                    eprintln!("Failed to create MinimumSnapWaypoint planner: {}", e);
+                    None
+                }
+            }
+        }
+        "QPpolyTraj" => {
+            let waypoints = get_vec4_list("waypoints");
+            let segment_times = get_f32_vec("segment_times");
+            let polyorder = get_f32("polynomial_order", 9.0) as usize;
+            let min_deriv = get_f32("minimize_derivative", 3.0) as usize;
+            let smooth_upto = get_f32("smooth_upto", 4.0) as usize;
+            let max_velocity = get_f32("max_velocity", 4.0);
+            let max_acceleration = get_f32("max_acceleration", 2.0);
+            let dt = get_f32("dt", 0.1);
+
+            if waypoints.len() < 2 {
+                eprintln!("QPpolyTraj requires at least 2 waypoints");
+                return None;
+            }
+
+            match QPpolyTrajPlanner::new(
+                waypoints,
+                segment_times,
+                polyorder,
+                min_deriv,
+                smooth_upto,
+                max_velocity,
+                max_acceleration,
+                time,
+                dt,
+            ) {
+                Ok(planner) => Some(PlannerType::QPpolyTraj(planner)),
+                Err(e) => {
+                    eprintln!("Failed to create QPpolyTraj planner: {}", e);
+                    None
+                }
+            }
+        }
         _ => {
             eprintln!("Unknown planner type: {}", config.planner_type);
             None
@@ -361,12 +478,30 @@ fn main() -> eyre::Result<()> {
 
                         // Output telemetry series for desired position and velocity
                         let desired_telemetry = [
-                            ("world/quad/telemetry/desired_position/x", desired_position.x),
-                            ("world/quad/telemetry/desired_position/y", desired_position.y),
-                            ("world/quad/telemetry/desired_position/z", desired_position.z),
-                            ("world/quad/telemetry/desired_velocity/x", desired_velocity.x),
-                            ("world/quad/telemetry/desired_velocity/y", desired_velocity.y),
-                            ("world/quad/telemetry/desired_velocity/z", desired_velocity.z),
+                            (
+                                "world/quad/telemetry/desired_position/x",
+                                desired_position.x,
+                            ),
+                            (
+                                "world/quad/telemetry/desired_position/y",
+                                desired_position.y,
+                            ),
+                            (
+                                "world/quad/telemetry/desired_position/z",
+                                desired_position.z,
+                            ),
+                            (
+                                "world/quad/telemetry/desired_velocity/x",
+                                desired_velocity.x,
+                            ),
+                            (
+                                "world/quad/telemetry/desired_velocity/y",
+                                desired_velocity.y,
+                            ),
+                            (
+                                "world/quad/telemetry/desired_velocity/z",
+                                desired_velocity.z,
+                            ),
                         ];
 
                         for (path, value) in desired_telemetry {

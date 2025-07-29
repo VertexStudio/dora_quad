@@ -120,7 +120,7 @@ planner_schedule:
         - [0.0, -1.0, 1.0]
         - [0.0, 0.0, 0.5]
       yaws: [1.5707963267948966, 3.141592653589793, -1.5707963267948966, 0.0] # Yaw angles at waypoints (rad)
-      segment_times: [5.0, 5.0, 5.0, 5.0] # Time to reach each waypoint (s)
+      segment_times: [5.0, 5.0, 5.0] # Time to reach each waypoint (s)
 
   # Quadratic Polynomial trajectory
   - step: 65000
@@ -131,7 +131,7 @@ planner_schedule:
         - [-1.0, 1.0, 1.75, 3.141592653589793]
         - [0.0, -1.0, 1.0, -1.5707963267948966]
         - [0.0, 0.0, 0.5, 0.0]
-      segment_times: [5.0, 5.0, 5.0, 5.0] # Time to reach each waypoint (s)
+      segment_times: [5.0, 5.0, 5.0] # Time to reach each waypoint (s)
       polynomial_order: 9 # Order of the polynomial to be used in computing trajectory
       minimize_derivative: 3 # Minimize which derivative in the QP problem (1->Velocity, 2->Acceleration, 3->Snap, 4->Jerk. Please note that derivative value greater than 4 is not supported)
       smooth_upto: 4 # Ensure continuity upto which derivative. NOTE: This MUST be <= polynomial_order (1->Velocity, 2->Acceleration, 3->Snap, 4->Jerk. Please note that derivative value greater than 4 is not supported)

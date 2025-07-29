@@ -15,4 +15,3 @@ rand = { workspace = true }
 thiserror = { workspace = true }
 log = { workspace = true }
 eyre = { workspace = true }
-dora_quad = { path = "../.." }
