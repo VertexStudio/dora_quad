@@ -238,7 +238,7 @@ fn main() -> eyre::Result<()> {
                                 dora_node_api::Parameter::String("series".to_string()),
                             );
                             node.send_output(
-                                DataId::from("control_thrust_series".to_owned()),
+                                DataId::from("world/quad/telemetry/control/thrust".to_owned()),
                                 thrust_metadata,
                                 thrust_array,
                             )?;
@@ -250,7 +250,7 @@ fn main() -> eyre::Result<()> {
                                 dora_node_api::Parameter::String("series".to_string()),
                             );
                             node.send_output(
-                                DataId::from("control_torque_x_series".to_owned()),
+                                DataId::from("world/quad/telemetry/control/torque/x".to_owned()),
                                 torque_x_metadata,
                                 torque_x,
                             )?;
@@ -262,7 +262,7 @@ fn main() -> eyre::Result<()> {
                                 dora_node_api::Parameter::String("series".to_string()),
                             );
                             node.send_output(
-                                DataId::from("control_torque_y_series".to_owned()),
+                                DataId::from("world/quad/telemetry/control/torque/y".to_owned()),
                                 torque_y_metadata,
                                 torque_y,
                             )?;
@@ -274,7 +274,7 @@ fn main() -> eyre::Result<()> {
                                 dora_node_api::Parameter::String("series".to_string()),
                             );
                             node.send_output(
-                                DataId::from("control_torque_z_series".to_owned()),
+                                DataId::from("world/quad/telemetry/control/torque/z".to_owned()),
                                 torque_z_metadata,
                                 torque_z,
                             )?;

@@ -359,6 +359,30 @@ fn main() -> eyre::Result<()> {
                             desired_pos,
                         )?;
 
+                        // Output telemetry series for desired position and velocity
+                        let desired_telemetry = [
+                            ("world/quad/telemetry/desired_position/x", desired_position.x),
+                            ("world/quad/telemetry/desired_position/y", desired_position.y),
+                            ("world/quad/telemetry/desired_position/z", desired_position.z),
+                            ("world/quad/telemetry/desired_velocity/x", desired_velocity.x),
+                            ("world/quad/telemetry/desired_velocity/y", desired_velocity.y),
+                            ("world/quad/telemetry/desired_velocity/z", desired_velocity.z),
+                        ];
+
+                        for (path, value) in desired_telemetry {
+                            let mut series_metadata = BTreeMap::new();
+                            series_metadata.insert(
+                                "primitive".to_string(),
+                                dora_node_api::Parameter::String("series".to_string()),
+                            );
+                            let series_array = Float32Array::from(vec![value]);
+                            node.send_output(
+                                DataId::from(path.to_owned()),
+                                series_metadata,
+                                series_array,
+                            )?;
+                        }
+
                         step_count += 1;
                     }
                     "state" => {

@@ -231,6 +231,40 @@ fn main() -> eyre::Result<()> {
                             imu_array,
                         )?;
 
+                        // Output telemetry series
+                        let (roll, pitch, yaw) = quad.orientation.euler_angles();
+                        let telemetry_data = [
+                            ("world/quad/telemetry/position/x", quad.position.x),
+                            ("world/quad/telemetry/position/y", quad.position.y),
+                            ("world/quad/telemetry/position/z", quad.position.z),
+                            ("world/quad/telemetry/velocity/x", quad.velocity.x),
+                            ("world/quad/telemetry/velocity/y", quad.velocity.y),
+                            ("world/quad/telemetry/velocity/z", quad.velocity.z),
+                            ("world/quad/telemetry/orientation/x", roll),
+                            ("world/quad/telemetry/orientation/y", pitch),
+                            ("world/quad/telemetry/orientation/z", yaw),
+                            ("world/quad/telemetry/accel/x", accel.x),
+                            ("world/quad/telemetry/accel/y", accel.y),
+                            ("world/quad/telemetry/accel/z", accel.z),
+                            ("world/quad/telemetry/gyro/x", gyro.x),
+                            ("world/quad/telemetry/gyro/y", gyro.y),
+                            ("world/quad/telemetry/gyro/z", gyro.z),
+                        ];
+
+                        for (path, value) in telemetry_data {
+                            let mut series_metadata = BTreeMap::new();
+                            series_metadata.insert(
+                                "primitive".to_string(),
+                                dora_node_api::Parameter::String("series".to_string()),
+                            );
+                            let series_array = Float32Array::from(vec![value]);
+                            node.send_output(
+                                DataId::from(path.to_owned()),
+                                series_metadata,
+                                series_array,
+                            )?;
+                        }
+
                         _step_count += 1;
                     }
                     "control_commands" => {

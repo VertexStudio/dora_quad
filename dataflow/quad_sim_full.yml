@@ -10,6 +10,22 @@ nodes:
       - world/quad/base_link  # For visualization
       - state                 # For control and sensors
       - imu_truth             # For IMU sensor
+      # Telemetry series
+      - world/quad/telemetry/position/x
+      - world/quad/telemetry/position/y
+      - world/quad/telemetry/position/z
+      - world/quad/telemetry/velocity/x
+      - world/quad/telemetry/velocity/y
+      - world/quad/telemetry/velocity/z
+      - world/quad/telemetry/orientation/x
+      - world/quad/telemetry/orientation/y
+      - world/quad/telemetry/orientation/z
+      - world/quad/telemetry/accel/x
+      - world/quad/telemetry/accel/y
+      - world/quad/telemetry/accel/z
+      - world/quad/telemetry/gyro/x
+      - world/quad/telemetry/gyro/y
+      - world/quad/telemetry/gyro/z
     env:
       CONFIG_PATH: /Users/rozgo/vertex/dora_quad/config/quad.yaml
 
@@ -66,6 +82,13 @@ nodes:
       - reference
       - world/quad/trajectory
       - world/quad/desired_position
+      # Telemetry series
+      - world/quad/telemetry/desired_position/x
+      - world/quad/telemetry/desired_position/y
+      - world/quad/telemetry/desired_position/z
+      - world/quad/telemetry/desired_velocity/x
+      - world/quad/telemetry/desired_velocity/y
+      - world/quad/telemetry/desired_velocity/z
     env:
       CONFIG_PATH: /Users/rozgo/vertex/dora_quad/config/quad.yaml
 
@@ -79,10 +102,10 @@ nodes:
       reference: planner/reference
     outputs:
       - control_commands
-      - control_thrust_series
-      - control_torque_x_series
-      - control_torque_y_series
-      - control_torque_z_series
+      - world/quad/telemetry/control/thrust
+      - world/quad/telemetry/control/torque/x
+      - world/quad/telemetry/control/torque/y
+      - world/quad/telemetry/control/torque/z
     env:
       CONFIG_PATH: /Users/rozgo/vertex/dora_quad/config/quad.yaml
 
@@ -97,11 +120,35 @@ nodes:
       world/maze/obstacles: maze/world/maze/obstacles
       world/maze/walls: maze/world/maze/walls
       
-      # Time series - the input ID must contain "series"
-      thrust_series: controller/control_thrust_series
-      torque_x_series: controller/control_torque_x_series
-      torque_y_series: controller/control_torque_y_series
-      torque_z_series: controller/control_torque_z_series
+      # Telemetry series
+      # From simulator
+      world/quad/telemetry/position/x: quad_sim/world/quad/telemetry/position/x
+      world/quad/telemetry/position/y: quad_sim/world/quad/telemetry/position/y
+      world/quad/telemetry/position/z: quad_sim/world/quad/telemetry/position/z
+      world/quad/telemetry/velocity/x: quad_sim/world/quad/telemetry/velocity/x
+      world/quad/telemetry/velocity/y: quad_sim/world/quad/telemetry/velocity/y
+      world/quad/telemetry/velocity/z: quad_sim/world/quad/telemetry/velocity/z
+      world/quad/telemetry/orientation/x: quad_sim/world/quad/telemetry/orientation/x
+      world/quad/telemetry/orientation/y: quad_sim/world/quad/telemetry/orientation/y
+      world/quad/telemetry/orientation/z: quad_sim/world/quad/telemetry/orientation/z
+      world/quad/telemetry/accel/x: quad_sim/world/quad/telemetry/accel/x
+      world/quad/telemetry/accel/y: quad_sim/world/quad/telemetry/accel/y
+      world/quad/telemetry/accel/z: quad_sim/world/quad/telemetry/accel/z
+      world/quad/telemetry/gyro/x: quad_sim/world/quad/telemetry/gyro/x
+      world/quad/telemetry/gyro/y: quad_sim/world/quad/telemetry/gyro/y
+      world/quad/telemetry/gyro/z: quad_sim/world/quad/telemetry/gyro/z
+      # From planner
+      world/quad/telemetry/desired_position/x: planner/world/quad/telemetry/desired_position/x
+      world/quad/telemetry/desired_position/y: planner/world/quad/telemetry/desired_position/y
+      world/quad/telemetry/desired_position/z: planner/world/quad/telemetry/desired_position/z
+      world/quad/telemetry/desired_velocity/x: planner/world/quad/telemetry/desired_velocity/x
+      world/quad/telemetry/desired_velocity/y: planner/world/quad/telemetry/desired_velocity/y
+      world/quad/telemetry/desired_velocity/z: planner/world/quad/telemetry/desired_velocity/z
+      # From controller
+      world/quad/telemetry/control/thrust: controller/world/quad/telemetry/control/thrust
+      world/quad/telemetry/control/torque/x: controller/world/quad/telemetry/control/torque/x
+      world/quad/telemetry/control/torque/y: controller/world/quad/telemetry/control/torque/y
+      world/quad/telemetry/control/torque/z: controller/world/quad/telemetry/control/torque/z
       
       # Camera data
       world/quad/cam: camera/world/quad/cam
