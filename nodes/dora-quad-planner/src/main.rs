@@ -1,14 +1,11 @@
-use dora_node_api::{DoraNode, Event, dora_core::config::DataId};
 use arrow::array::{Float32Array, Float64Array};
-use nalgebra::{Vector3, UnitQuaternion};
+use dora_node_api::{dora_core::config::DataId, DoraNode, Event};
+use nalgebra::{UnitQuaternion, Vector3};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
-use dora_quad::planning::{
-    PlannerType, PlannerManager, PlannerStepConfig,
-    HoverPlanner,
-};
 use dora_quad::environment::Obstacle;
+use dora_quad::planning::{HoverPlanner, PlannerManager, PlannerStepConfig, PlannerType};
 
 #[derive(Debug, Deserialize)]
 struct PlannerScheduleConfig {
@@ -28,7 +25,15 @@ fn load_config(path: &str) -> eyre::Result<Config> {
     Ok(config)
 }
 
-fn parse_state_array(array: &Float64Array) -> Option<(Vector3<f32>, Vector3<f32>, Vector3<f32>, UnitQuaternion<f32>, Vector3<f32>)> {
+fn parse_state_array(
+    array: &Float64Array,
+) -> Option<(
+    Vector3<f32>,
+    Vector3<f32>,
+    Vector3<f32>,
+    UnitQuaternion<f32>,
+    Vector3<f32>,
+)> {
     if array.len() >= 16 {
         let position = Vector3::new(
             array.value(0) as f32,
@@ -56,7 +61,13 @@ fn parse_state_array(array: &Float64Array) -> Option<(Vector3<f32>, Vector3<f32>
             array.value(14) as f32,
             array.value(15) as f32,
         );
-        Some((position, velocity, acceleration, orientation, angular_velocity))
+        Some((
+            position,
+            velocity,
+            acceleration,
+            orientation,
+            angular_velocity,
+        ))
     } else {
         None
     }
@@ -65,7 +76,7 @@ fn parse_state_array(array: &Float64Array) -> Option<(Vector3<f32>, Vector3<f32>
 fn parse_obstacles_array(array: &Float64Array) -> Vec<Obstacle> {
     let mut obstacles = Vec::new();
     let obstacle_size = 7; // position (3) + velocity (3) + radius (1)
-    
+
     for i in (0..array.len()).step_by(obstacle_size) {
         if i + obstacle_size <= array.len() {
             let obstacle = Obstacle {
@@ -96,20 +107,22 @@ fn create_planner_from_config(
     obstacles: &[Obstacle],
 ) -> Option<PlannerType> {
     use dora_quad::planning::*;
-    
+
     let params = &config.params;
-    
+
     // Helper to get f32 from params
     let get_f32 = |key: &str, default: f32| -> f32 {
-        params.get(key)
+        params
+            .get(key)
             .and_then(|v| v.as_f64())
             .map(|v| v as f32)
             .unwrap_or(default)
     };
-    
+
     // Helper to get Vector3 from params
     let get_vec3 = |key: &str, default: Vector3<f32>| -> Vector3<f32> {
-        params.get(key)
+        params
+            .get(key)
             .and_then(|v| v.as_sequence())
             .and_then(|seq| {
                 if seq.len() >= 3 {
@@ -124,7 +137,7 @@ fn create_planner_from_config(
             })
             .unwrap_or(default)
     };
-    
+
     match config.planner_type.as_str() {
         "Hover" => Some(PlannerType::Hover(HoverPlanner {
             target_position: get_vec3("position", current_position),
@@ -190,12 +203,14 @@ fn create_planner_from_config(
 
 fn main() -> eyre::Result<()> {
     let (mut node, mut events) = DoraNode::init_from_env()?;
-    
-    let config_path = std::env::var("CONFIG_PATH").unwrap_or_else(|_| "config/quad.yaml".to_string());
+
+    let config_path =
+        std::env::var("CONFIG_PATH").unwrap_or_else(|_| "config/quad.yaml".to_string());
     let config = load_config(&config_path)?;
-    
+
     // Convert config to planner step configs
-    let planner_config: Vec<PlannerStepConfig> = config.planner_schedule
+    let planner_config: Vec<PlannerStepConfig> = config
+        .planner_schedule
         .iter()
         .map(|step| PlannerStepConfig {
             step: step.step,
@@ -203,10 +218,10 @@ fn main() -> eyre::Result<()> {
             params: step.params.clone().unwrap_or(serde_yaml::Value::Null),
         })
         .collect();
-    
+
     // Initialize planner manager with default position
     let mut planner_manager = PlannerManager::new(Vector3::zeros(), 0.0);
-    
+
     // State tracking
     let mut current_position = Vector3::zeros();
     let mut current_velocity = Vector3::zeros();
@@ -215,19 +230,24 @@ fn main() -> eyre::Result<()> {
     let mut step_count = 0u64;
     let start_time = std::time::Instant::now();
     let mut trajectory_points: Vec<Vector3<f32>> = Vec::new();
-    let max_trajectory_points = 100; // Keep last 100 points for visualization
-    
+    let mut last_logged_point = Vector3::zeros();
+    let min_distance_threshold = 0.05; // Only log points that are at least 5cm apart
+
     loop {
         let event = match events.recv() {
             Some(event) => event,
             None => break,
         };
         match event {
-            Event::Input { id, data, metadata: _ } => {
+            Event::Input {
+                id,
+                data,
+                metadata: _,
+            } => {
                 match id.as_str() {
                     "tick" => {
                         let time = start_time.elapsed().as_secs_f32();
-                        
+
                         // Update planner based on schedule
                         for planner_step in &planner_config {
                             // Convert step_count to milliseconds (assuming 200Hz = 5ms per step)
@@ -242,27 +262,32 @@ fn main() -> eyre::Result<()> {
                                     &obstacles,
                                 ) {
                                     planner_manager.current_planner = planner;
-                                    trajectory_points.clear(); // Clear trajectory when switching planners
+                                    // Don't clear trajectory - keep full history like original
                                     eprintln!("Switched to planner: {}", planner_step.planner_type);
                                 }
                             }
                         }
-                        
+
                         // Get desired trajectory from planner
-                        let (desired_position, desired_velocity, desired_yaw) = planner_manager.update(
-                            current_position,
-                            current_orientation,
-                            current_velocity,
-                            time,
-                            &obstacles,
-                        )?;
-                        
-                        // Update trajectory history for visualization
-                        trajectory_points.push(desired_position);
-                        if trajectory_points.len() > max_trajectory_points {
-                            trajectory_points.remove(0);
+                        let (desired_position, desired_velocity, desired_yaw) = planner_manager
+                            .update(
+                                current_position,
+                                current_orientation,
+                                current_velocity,
+                                time,
+                                &obstacles,
+                            )?;
+
+                        // Update trajectory history for visualization (matching original)
+                        // Only add point if it's far enough from the last logged point
+                        if trajectory_points.is_empty()
+                            || (desired_position - last_logged_point).norm()
+                                > min_distance_threshold
+                        {
+                            trajectory_points.push(desired_position);
+                            last_logged_point = desired_position;
                         }
-                        
+
                         // Output 1: Reference for controller
                         let reference = vec![
                             desired_position.x,
@@ -274,8 +299,12 @@ fn main() -> eyre::Result<()> {
                             desired_yaw,
                         ];
                         let reference_array = Float32Array::from(reference);
-                        node.send_output(DataId::from("reference".to_owned()), BTreeMap::new(), reference_array)?;
-                        
+                        node.send_output(
+                            DataId::from("reference".to_owned()),
+                            BTreeMap::new(),
+                            reference_array,
+                        )?;
+
                         // Output 2: Full trajectory for visualization
                         let mut trajectory_flat = Vec::new();
                         for point in &trajectory_points {
@@ -287,13 +316,29 @@ fn main() -> eyre::Result<()> {
                             let trajectory_array = Float32Array::from(trajectory_flat);
                             let mut traj_metadata = BTreeMap::new();
                             // Green color for trajectory
-                            traj_metadata.insert("color_r".to_string(), dora_node_api::Parameter::Integer(0));
-                            traj_metadata.insert("color_g".to_string(), dora_node_api::Parameter::Integer(255));
-                            traj_metadata.insert("color_b".to_string(), dora_node_api::Parameter::Integer(0));
-                            traj_metadata.insert("line_width".to_string(), dora_node_api::Parameter::Float(2.0));
-                            node.send_output(DataId::from("trajectory_points3d".to_owned()), traj_metadata, trajectory_array)?;
+                            traj_metadata.insert(
+                                "color_r".to_string(),
+                                dora_node_api::Parameter::Integer(0),
+                            );
+                            traj_metadata.insert(
+                                "color_g".to_string(),
+                                dora_node_api::Parameter::Integer(255),
+                            );
+                            traj_metadata.insert(
+                                "color_b".to_string(),
+                                dora_node_api::Parameter::Integer(0),
+                            );
+                            traj_metadata.insert(
+                                "line_width".to_string(),
+                                dora_node_api::Parameter::Float(2.0),
+                            );
+                            node.send_output(
+                                DataId::from("trajectory_lines3d".to_owned()),
+                                traj_metadata,
+                                trajectory_array,
+                            )?;
                         }
-                        
+
                         // Output 3: Current desired position for visualization
                         let desired_pos = Float32Array::from(vec![
                             desired_position.x,
@@ -302,18 +347,34 @@ fn main() -> eyre::Result<()> {
                         ]);
                         let mut desired_metadata = BTreeMap::new();
                         // White color for desired position
-                        desired_metadata.insert("color_r".to_string(), dora_node_api::Parameter::Integer(255));
-                        desired_metadata.insert("color_g".to_string(), dora_node_api::Parameter::Integer(255));
-                        desired_metadata.insert("color_b".to_string(), dora_node_api::Parameter::Integer(255));
-                        desired_metadata.insert("radius".to_string(), dora_node_api::Parameter::Float(0.1));
-                        node.send_output(DataId::from("desired_position_points3d".to_owned()), desired_metadata, desired_pos)?;
-                        
+                        desired_metadata.insert(
+                            "color_r".to_string(),
+                            dora_node_api::Parameter::Integer(255),
+                        );
+                        desired_metadata.insert(
+                            "color_g".to_string(),
+                            dora_node_api::Parameter::Integer(255),
+                        );
+                        desired_metadata.insert(
+                            "color_b".to_string(),
+                            dora_node_api::Parameter::Integer(255),
+                        );
+                        desired_metadata
+                            .insert("radius".to_string(), dora_node_api::Parameter::Float(0.1));
+                        node.send_output(
+                            DataId::from("desired_position_points3d".to_owned()),
+                            desired_metadata,
+                            desired_pos,
+                        )?;
+
                         step_count += 1;
                     }
                     "state" => {
                         // Update current state from simulator
                         if let Some(array) = data.as_any().downcast_ref::<Float64Array>() {
-                            if let Some((pos, vel, _accel, orient, _ang_vel)) = parse_state_array(array) {
+                            if let Some((pos, vel, _accel, orient, _ang_vel)) =
+                                parse_state_array(array)
+                            {
                                 current_position = pos;
                                 current_velocity = vel;
                                 current_orientation = orient;
@@ -329,21 +390,27 @@ fn main() -> eyre::Result<()> {
                     "planner_command" => {
                         // Handle dynamic planner switching commands
                         use arrow::array::Array;
-                        if let Some(array) = data.as_any().downcast_ref::<arrow::array::StringArray>() {
+                        if let Some(array) =
+                            data.as_any().downcast_ref::<arrow::array::StringArray>()
+                        {
                             if array.len() > 0 {
                                 let planner_type = array.value(0);
                                 // For now, only support simple planner switching
                                 match planner_type {
                                     "Hover" => {
-                                        planner_manager.current_planner = PlannerType::Hover(HoverPlanner {
-                                            target_position: current_position,
-                                            target_yaw: 0.0,
-                                        });
-                                        trajectory_points.clear();
+                                        planner_manager.current_planner =
+                                            PlannerType::Hover(HoverPlanner {
+                                                target_position: current_position,
+                                                target_yaw: 0.0,
+                                            });
+                                        // Don't clear trajectory - keep full history
                                         eprintln!("Dynamically switched to Hover planner");
                                     }
                                     _ => {
-                                        eprintln!("Unsupported dynamic planner type: {}", planner_type);
+                                        eprintln!(
+                                            "Unsupported dynamic planner type: {}",
+                                            planner_type
+                                        );
                                     }
                                 }
                             }
@@ -355,6 +422,6 @@ fn main() -> eyre::Result<()> {
             _ => {}
         }
     }
-    
+
     Ok(())
 }

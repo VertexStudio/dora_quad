@@ -1,6 +1,6 @@
-use dora_node_api::{DoraNode, Event, dora_core::config::DataId};
 use arrow::array::{Float32Array, Float64Array};
-use nalgebra::{Matrix3, Vector3, UnitQuaternion};
+use dora_node_api::{dora_core::config::DataId, DoraNode, Event};
+use nalgebra::{Matrix3, UnitQuaternion, Vector3};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::time::Instant;
@@ -51,7 +51,7 @@ impl Quadrotor {
         let inertia_matrix_inv = inertia_matrix
             .try_inverse()
             .ok_or_else(|| eyre::eyre!("Failed to invert inertia matrix"))?;
-        
+
         Ok(Self {
             time_step,
             mass,
@@ -78,7 +78,7 @@ impl Quadrotor {
         self.acceleration = (thrust_world + gravity_force + drag_force) / self.mass;
         self.velocity += self.acceleration * self.time_step;
         self.position += self.velocity * self.time_step;
-        
+
         let inertia_angular_velocity = self.inertia_matrix * self.angular_velocity;
         let gyroscopic_torque = self.angular_velocity.cross(&inertia_angular_velocity);
         let angular_acceleration = self.inertia_matrix_inv * (control_torque - gyroscopic_torque);
@@ -112,10 +112,11 @@ fn load_config(path: &str) -> eyre::Result<Config> {
 
 fn main() -> eyre::Result<()> {
     let (mut node, mut events) = DoraNode::init_from_env()?;
-    
-    let config_path = std::env::var("CONFIG_PATH").unwrap_or_else(|_| "config/quad.yaml".to_string());
+
+    let config_path =
+        std::env::var("CONFIG_PATH").unwrap_or_else(|_| "config/quad.yaml".to_string());
     let config = load_config(&config_path)?;
-    
+
     let mut quad = Quadrotor::new(
         1.0 / config.simulation.simulation_frequency,
         config.quadrotor.mass,
@@ -123,19 +124,23 @@ fn main() -> eyre::Result<()> {
         config.quadrotor.drag_coefficient,
         config.quadrotor.inertia_matrix,
     )?;
-    
+
     let mut _step_count = 0u64;
     let mut thrust = 0.0;
     let mut torque = Vector3::zeros();
     let start_time = Instant::now();
-    
+
     loop {
         let event = match events.recv() {
             Some(event) => event,
             None => break,
         };
         match event {
-            Event::Input { id, data, metadata: _ } => {
+            Event::Input {
+                id,
+                data,
+                metadata: _,
+            } => {
                 match id.as_str() {
                     "tick" => {
                         // Update dynamics
@@ -144,54 +149,87 @@ fn main() -> eyre::Result<()> {
                         } else {
                             quad.update_dynamics_with_controls_euler(thrust, &torque);
                         }
-                        
+
                         let elapsed = start_time.elapsed().as_secs_f32();
-                        
+
                         // Output 1: Position as points3d for visualization
                         let position_array = Float32Array::from(vec![
-                            quad.position.x, 
-                            quad.position.y, 
-                            quad.position.z
+                            quad.position.x,
+                            quad.position.y,
+                            quad.position.z,
                         ]);
                         let mut metadata = BTreeMap::new();
-                        metadata.insert("timestamp".to_string(), 
-                            dora_node_api::Parameter::Float(elapsed as f64));
+                        metadata.insert(
+                            "timestamp".to_string(),
+                            dora_node_api::Parameter::Float(elapsed as f64),
+                        );
                         // Add color for quadrotor visualization (blue)
-                        metadata.insert("color_r".to_string(), dora_node_api::Parameter::Integer(0));
-                        metadata.insert("color_g".to_string(), dora_node_api::Parameter::Integer(0));
-                        metadata.insert("color_b".to_string(), dora_node_api::Parameter::Integer(255));
-                        metadata.insert("radius".to_string(), dora_node_api::Parameter::Float(0.05));
+                        metadata
+                            .insert("color_r".to_string(), dora_node_api::Parameter::Integer(0));
+                        metadata
+                            .insert("color_g".to_string(), dora_node_api::Parameter::Integer(0));
+                        metadata.insert(
+                            "color_b".to_string(),
+                            dora_node_api::Parameter::Integer(255),
+                        );
+                        metadata
+                            .insert("radius".to_string(), dora_node_api::Parameter::Float(0.05));
                         node.send_output(
-                            DataId::from("quad_points3d".to_owned()), 
+                            DataId::from("quad_points3d".to_owned()),
                             metadata,
-                            position_array
+                            position_array,
                         )?;
-                        
+
                         // Output 2: Full state for control
                         let state_array = Float64Array::from(vec![
-                            quad.position.x as f64, quad.position.y as f64, quad.position.z as f64,
-                            quad.velocity.x as f64, quad.velocity.y as f64, quad.velocity.z as f64,
-                            quad.acceleration.x as f64, quad.acceleration.y as f64, quad.acceleration.z as f64,
-                            quad.orientation.w as f64, quad.orientation.i as f64, 
-                            quad.orientation.j as f64, quad.orientation.k as f64,
-                            quad.angular_velocity.x as f64, quad.angular_velocity.y as f64, 
+                            quad.position.x as f64,
+                            quad.position.y as f64,
+                            quad.position.z as f64,
+                            quad.velocity.x as f64,
+                            quad.velocity.y as f64,
+                            quad.velocity.z as f64,
+                            quad.acceleration.x as f64,
+                            quad.acceleration.y as f64,
+                            quad.acceleration.z as f64,
+                            quad.orientation.w as f64,
+                            quad.orientation.i as f64,
+                            quad.orientation.j as f64,
+                            quad.orientation.k as f64,
+                            quad.angular_velocity.x as f64,
+                            quad.angular_velocity.y as f64,
                             quad.angular_velocity.z as f64,
                         ]);
                         let mut state_metadata = BTreeMap::new();
-                        state_metadata.insert("encoding".to_string(), 
-                            dora_node_api::Parameter::String("state".to_string()));
-                        state_metadata.insert("timestamp".to_string(), 
-                            dora_node_api::Parameter::Float(elapsed as f64));
-                        node.send_output(DataId::from("state".to_owned()), state_metadata, state_array)?;
-                        
+                        state_metadata.insert(
+                            "encoding".to_string(),
+                            dora_node_api::Parameter::String("state".to_string()),
+                        );
+                        state_metadata.insert(
+                            "timestamp".to_string(),
+                            dora_node_api::Parameter::Float(elapsed as f64),
+                        );
+                        node.send_output(
+                            DataId::from("state".to_owned()),
+                            state_metadata,
+                            state_array,
+                        )?;
+
                         // Output 3: IMU ground truth
                         let (accel, gyro) = quad.read_imu();
                         let imu_array = Float64Array::from(vec![
-                            accel.x as f64, accel.y as f64, accel.z as f64,
-                            gyro.x as f64, gyro.y as f64, gyro.z as f64,
+                            accel.x as f64,
+                            accel.y as f64,
+                            accel.z as f64,
+                            gyro.x as f64,
+                            gyro.y as f64,
+                            gyro.z as f64,
                         ]);
-                        node.send_output(DataId::from("imu_truth".to_owned()), BTreeMap::new(), imu_array)?;
-                        
+                        node.send_output(
+                            DataId::from("imu_truth".to_owned()),
+                            BTreeMap::new(),
+                            imu_array,
+                        )?;
+
                         _step_count += 1;
                     }
                     "control_commands" => {
@@ -213,6 +251,6 @@ fn main() -> eyre::Result<()> {
             _ => {}
         }
     }
-    
+
     Ok(())
 }
