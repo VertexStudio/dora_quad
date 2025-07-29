@@ -262,6 +262,10 @@ fn main() -> eyre::Result<()> {
 
                             let mut metadata = BTreeMap::new();
                             metadata.insert(
+                                "primitive".to_string(),
+                                dora_node_api::Parameter::String("depth".to_string()),
+                            );
+                            metadata.insert(
                                 "width".to_string(),
                                 dora_node_api::Parameter::Integer(camera.width as i64),
                             );
@@ -340,7 +344,7 @@ fn main() -> eyre::Result<()> {
                             );
 
                             node.send_output(
-                                DataId::from("camera_depth".to_owned()),
+                                DataId::from("world/quad/cam".to_owned()),
                                 metadata,
                                 depth_array,
                             )?;
@@ -373,6 +377,10 @@ fn main() -> eyre::Result<()> {
                             let rgb_array = UInt8Array::from(rgb_image);
                             let mut rgb_metadata = BTreeMap::new();
                             rgb_metadata.insert(
+                                "primitive".to_string(),
+                                dora_node_api::Parameter::String("image".to_string()),
+                            );
+                            rgb_metadata.insert(
                                 "width".to_string(),
                                 dora_node_api::Parameter::Integer(camera.width as i64),
                             );
@@ -386,7 +394,7 @@ fn main() -> eyre::Result<()> {
                             );
 
                             node.send_output(
-                                DataId::from("camera_image".to_owned()),
+                                DataId::from("world/quad/cam/depth".to_owned()),
                                 rgb_metadata,
                                 rgb_array,
                             )?;

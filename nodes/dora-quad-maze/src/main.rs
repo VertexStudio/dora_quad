@@ -232,6 +232,10 @@ fn main() -> eyre::Result<()> {
 
                             let mut box_metadata = BTreeMap::new();
                             box_metadata.insert(
+                                "primitive".to_string(),
+                                dora_node_api::Parameter::String("boxes3d".to_string()),
+                            );
+                            box_metadata.insert(
                                 "format".to_string(),
                                 dora_node_api::Parameter::String("center_half_size".to_string()),
                             );
@@ -243,7 +247,7 @@ fn main() -> eyre::Result<()> {
                             );
 
                             node.send_output(
-                                DataId::from("maze_walls_boxes3d".to_owned()),
+                                DataId::from("world/maze/walls".to_owned()),
                                 box_metadata,
                                 box_data,
                             )?;
@@ -279,6 +283,10 @@ fn main() -> eyre::Result<()> {
                         let centers_array = Float32Array::from(obstacle_centers);
                         let mut metadata = BTreeMap::new();
                         metadata.insert(
+                            "primitive".to_string(),
+                            dora_node_api::Parameter::String("points3d".to_string()),
+                        );
+                        metadata.insert(
                             "color".to_string(),
                             dora_node_api::Parameter::ListInt(vec![255, 128, 128]),
                         );
@@ -290,7 +298,7 @@ fn main() -> eyre::Result<()> {
                         );
 
                         node.send_output(
-                            DataId::from("obstacles_points3d".to_owned()),
+                            DataId::from("world/maze/obstacles".to_owned()),
                             metadata,
                             centers_array,
                         )?;

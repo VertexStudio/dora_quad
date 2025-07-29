@@ -7,9 +7,9 @@ nodes:
       tick: dora/timer/millis/1  # 1000Hz
       control_commands: controller/control_commands
     outputs:
-      - quad_points3d      # For visualization
-      - state              # For control and sensors
-      - imu_truth          # For IMU sensor
+      - world/quad/base_link  # For visualization
+      - state                 # For control and sensors
+      - imu_truth             # For IMU sensor
     env:
       CONFIG_PATH: /Users/rozgo/vertex/dora_quad/config/quad.yaml
 
@@ -34,8 +34,8 @@ nodes:
       maze_bounds: maze/maze_bounds  # Add maze boundaries for wall rendering
       render: dora/timer/millis/50  # 20Hz
     outputs:
-      - camera_depth
-      - camera_image
+      - world/quad/cam        # Depth data with camera info
+      - world/quad/cam/depth  # Colorized depth image
     env:
       CONFIG_PATH: /Users/rozgo/vertex/dora_quad/config/quad.yaml
 
@@ -47,9 +47,9 @@ nodes:
       tick: dora/timer/millis/5  # 200Hz
     outputs:
       - obstacles
-      - obstacles_points3d  # For visualization
-      - maze_bounds  # Maze boundaries data for camera
-      - maze_walls_boxes3d  # Maze walls as box for visualization
+      - world/maze/obstacles  # For visualization
+      - maze_bounds           # Maze boundaries data for camera
+      - world/maze/walls      # Maze walls as box for visualization
       - collision
     env:
       CONFIG_PATH: /Users/rozgo/vertex/dora_quad/config/quad.yaml
@@ -64,8 +64,8 @@ nodes:
       obstacles: maze/obstacles  # Add obstacle data
     outputs:
       - reference
-      - trajectory_lines3d
-      - desired_position_points3d
+      - world/quad/trajectory
+      - world/quad/desired_position
     env:
       CONFIG_PATH: /Users/rozgo/vertex/dora_quad/config/quad.yaml
 
@@ -90,14 +90,12 @@ nodes:
   - id: rerun
     path: dora-rerun
     inputs:
-      # 3D Points - the input ID must contain "points3d"
-      quad_points3d: quad_sim/quad_points3d
-      trajectory_lines3d: planner/trajectory_lines3d
-      desired_points3d: planner/desired_position_points3d
-      obstacles_points3d: maze/obstacles_points3d
-      
-      # 3D Boxes - the input ID must contain "boxes3d"
-      maze_walls_boxes3d: maze/maze_walls_boxes3d
+      # Visualization inputs with entity paths
+      world/quad/base_link: quad_sim/world/quad/base_link
+      world/quad/trajectory: planner/world/quad/trajectory
+      world/quad/desired_position: planner/world/quad/desired_position
+      world/maze/obstacles: maze/world/maze/obstacles
+      world/maze/walls: maze/world/maze/walls
       
       # Time series - the input ID must contain "series"
       thrust_series: controller/control_thrust_series
@@ -105,8 +103,6 @@ nodes:
       torque_y_series: controller/control_torque_y_series
       torque_z_series: controller/control_torque_z_series
       
-      # Depth data - for depth camera
-      camera_depth: camera/camera_depth
-      
-      # RGB image from camera
-      camera_image: camera/camera_image
+      # Camera data
+      world/quad/cam: camera/world/quad/cam
+      world/quad/cam/depth: camera/world/quad/cam/depth

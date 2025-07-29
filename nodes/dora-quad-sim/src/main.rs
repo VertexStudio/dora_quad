@@ -160,6 +160,10 @@ fn main() -> eyre::Result<()> {
                         ]);
                         let mut metadata = BTreeMap::new();
                         metadata.insert(
+                            "primitive".to_string(),
+                            dora_node_api::Parameter::String("points3d".to_string()),
+                        );
+                        metadata.insert(
                             "timestamp".to_string(),
                             dora_node_api::Parameter::Float(elapsed as f64),
                         );
@@ -172,7 +176,7 @@ fn main() -> eyre::Result<()> {
                             dora_node_api::Parameter::ListFloat(vec![0.05]),
                         );
                         node.send_output(
-                            DataId::from("quad_points3d".to_owned()),
+                            DataId::from("world/quad/base_link".to_owned()),
                             metadata,
                             position_array,
                         )?;

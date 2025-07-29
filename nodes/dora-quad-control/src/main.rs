@@ -232,30 +232,50 @@ fn main() -> eyre::Result<()> {
 
                             // Output individual components for visualization
                             let thrust_array = Float32Array::from(vec![thrust]);
+                            let mut thrust_metadata = BTreeMap::new();
+                            thrust_metadata.insert(
+                                "primitive".to_string(),
+                                dora_node_api::Parameter::String("series".to_string()),
+                            );
                             node.send_output(
                                 DataId::from("control_thrust_series".to_owned()),
-                                BTreeMap::new(),
+                                thrust_metadata,
                                 thrust_array,
                             )?;
 
                             let torque_x = Float32Array::from(vec![torque.x]);
+                            let mut torque_x_metadata = BTreeMap::new();
+                            torque_x_metadata.insert(
+                                "primitive".to_string(),
+                                dora_node_api::Parameter::String("series".to_string()),
+                            );
                             node.send_output(
                                 DataId::from("control_torque_x_series".to_owned()),
-                                BTreeMap::new(),
+                                torque_x_metadata,
                                 torque_x,
                             )?;
 
                             let torque_y = Float32Array::from(vec![torque.y]);
+                            let mut torque_y_metadata = BTreeMap::new();
+                            torque_y_metadata.insert(
+                                "primitive".to_string(),
+                                dora_node_api::Parameter::String("series".to_string()),
+                            );
                             node.send_output(
                                 DataId::from("control_torque_y_series".to_owned()),
-                                BTreeMap::new(),
+                                torque_y_metadata,
                                 torque_y,
                             )?;
 
                             let torque_z = Float32Array::from(vec![torque.z]);
+                            let mut torque_z_metadata = BTreeMap::new();
+                            torque_z_metadata.insert(
+                                "primitive".to_string(),
+                                dora_node_api::Parameter::String("series".to_string()),
+                            );
                             node.send_output(
                                 DataId::from("control_torque_z_series".to_owned()),
-                                BTreeMap::new(),
+                                torque_z_metadata,
                                 torque_z,
                             )?;
                         }

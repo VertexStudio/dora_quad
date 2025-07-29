@@ -316,6 +316,10 @@ fn main() -> eyre::Result<()> {
                             let trajectory_array = Float32Array::from(trajectory_flat);
                             let mut traj_metadata = BTreeMap::new();
                             traj_metadata.insert(
+                                "primitive".to_string(),
+                                dora_node_api::Parameter::String("lines3d".to_string()),
+                            );
+                            traj_metadata.insert(
                                 "color".to_string(),
                                 dora_node_api::Parameter::ListInt(vec![0, 255, 0]),
                             );
@@ -324,7 +328,7 @@ fn main() -> eyre::Result<()> {
                                 dora_node_api::Parameter::Float(0.02),
                             );
                             node.send_output(
-                                DataId::from("trajectory_lines3d".to_owned()),
+                                DataId::from("world/quad/trajectory".to_owned()),
                                 traj_metadata,
                                 trajectory_array,
                             )?;
@@ -338,6 +342,10 @@ fn main() -> eyre::Result<()> {
                         ]);
                         let mut desired_metadata = BTreeMap::new();
                         desired_metadata.insert(
+                            "primitive".to_string(),
+                            dora_node_api::Parameter::String("points3d".to_string()),
+                        );
+                        desired_metadata.insert(
                             "color".to_string(),
                             dora_node_api::Parameter::ListInt(vec![255, 255, 255]),
                         );
@@ -346,7 +354,7 @@ fn main() -> eyre::Result<()> {
                             dora_node_api::Parameter::ListFloat(vec![0.1]),
                         );
                         node.send_output(
-                            DataId::from("desired_position_points3d".to_owned()),
+                            DataId::from("world/quad/desired_position".to_owned()),
                             desired_metadata,
                             desired_pos,
                         )?;
