@@ -1,0 +1,17 @@
+[package]
+name = "dora-quad-camera"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+
+[dependencies]
+dora-node-api = { workspace = true }
+arrow = { workspace = true }
+nalgebra = { workspace = true }
+serde = { workspace = true }
+serde_yaml = { workspace = true }
+rayon = { workspace = true }
+rand = { workspace = true }
+thiserror = { workspace = true }
+log = { workspace = true }
+eyre = { workspace = true }

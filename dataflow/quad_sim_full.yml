@@ -1,0 +1,112 @@
+nodes:
+  # Physics simulation - 1000Hz
+  - id: quad_sim
+    build: cargo build -p dora-quad-sim --release
+    path: /Users/rozgo/vertex/dora_quad/target/release/dora-quad-sim
+    inputs:
+      tick: dora/timer/millis/1  # 1000Hz
+      control_commands: controller/control_commands
+    outputs:
+      - quad_points3d      # For visualization
+      - state              # For control and sensors
+      - imu_truth          # For IMU sensor
+    env:
+      CONFIG_PATH: /Users/rozgo/vertex/dora_quad/config/quad.yaml
+
+  # IMU sensor - processes truth data from simulator
+  - id: imu
+    build: cargo build -p dora-quad-imu --release
+    path: /Users/rozgo/vertex/dora_quad/target/release/dora-quad-imu
+    inputs:
+      imu_truth: quad_sim/imu_truth
+    outputs:
+      - imu_data
+    env:
+      CONFIG_PATH: /Users/rozgo/vertex/dora_quad/config/quad.yaml
+
+  # Depth camera sensor - 20Hz
+  - id: camera
+    build: cargo build -p dora-quad-camera --release
+    path: /Users/rozgo/vertex/dora_quad/target/release/dora-quad-camera
+    inputs:
+      state: quad_sim/state
+      obstacles: maze/obstacles
+      maze_bounds: maze/maze_bounds  # Add maze boundaries for wall rendering
+      render: dora/timer/millis/50  # 20Hz
+    outputs:
+      - camera_depth
+      - camera_image
+    env:
+      CONFIG_PATH: /Users/rozgo/vertex/dora_quad/config/quad.yaml
+
+  # Environment/Maze - 100Hz
+  - id: maze
+    build: cargo build -p dora-quad-maze --release
+    path: /Users/rozgo/vertex/dora_quad/target/release/dora-quad-maze
+    inputs:
+      tick: dora/timer/millis/10  # 100Hz
+    outputs:
+      - obstacles
+      - obstacles_points3d  # For visualization
+      - maze_bounds  # Maze boundaries data for camera
+      - maze_walls_boxes3d  # Maze walls as box for visualization
+      - collision
+    env:
+      CONFIG_PATH: /Users/rozgo/vertex/dora_quad/config/quad.yaml
+
+  # Full planner with obstacle avoidance - 100Hz
+  - id: planner
+    build: cargo build -p dora-quad-planner --release
+    path: /Users/rozgo/vertex/dora_quad/target/release/dora-quad-planner
+    inputs:
+      tick: dora/timer/millis/10  # 100Hz planning
+      state: quad_sim/state
+      obstacles: maze/obstacles  # Add obstacle data
+    outputs:
+      - reference
+      - trajectory_points3d
+      - desired_position_points3d
+    env:
+      CONFIG_PATH: /Users/rozgo/vertex/dora_quad/config/quad.yaml
+
+  # PID controller - 100Hz
+  - id: controller
+    build: cargo build -p dora-quad-control --release
+    path: /Users/rozgo/vertex/dora_quad/target/release/dora-quad-control
+    inputs:
+      tick: dora/timer/millis/10  # 100Hz control
+      state: quad_sim/state
+      reference: planner/reference
+    outputs:
+      - control_commands
+      - control_thrust_series
+      - control_torque_x_series
+      - control_torque_y_series
+      - control_torque_z_series
+    env:
+      CONFIG_PATH: /Users/rozgo/vertex/dora_quad/config/quad.yaml
+
+  # Visualization using Dora's rerun node
+  - id: rerun
+    path: dora-rerun
+    inputs:
+      # 3D Points - the input ID must contain "points3d"
+      quad_points3d: quad_sim/quad_points3d
+      trajectory_points3d: planner/trajectory_points3d
+      desired_points3d: planner/desired_position_points3d
+      obstacles_points3d: maze/obstacles_points3d
+      
+      # 3D Boxes - the input ID must contain "boxes3d"
+      maze_walls_boxes3d: maze/maze_walls_boxes3d
+      
+      # Time series - the input ID must contain "series"
+      thrust_series: controller/control_thrust_series
+      torque_x_series: controller/control_torque_x_series
+      torque_y_series: controller/control_torque_y_series
+      torque_z_series: controller/control_torque_z_series
+      
+      # Depth data - for depth camera
+      camera_depth: camera/camera_depth
+      
+      # RGB image from camera
+      camera_image: camera/camera_image

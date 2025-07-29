@@ -51,6 +51,7 @@ pub mod error;
 pub mod planning;
 pub mod quadrotor;
 pub mod sensors;
+pub mod shared_types;
 
 // Re-exports for convenience
 pub use control::PIDController;

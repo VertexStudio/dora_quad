@@ -1,27 +1,69 @@
-[package]
-name = "dora_quad"
-version = "0.1.1"
-edition = "2021"
-authors = ["Alex Rozgo <alex.rozgo@gmail.com>"]
+[workspace]
+members = [
+    ".",
+    "nodes/dora-quad-sim",
+    "nodes/dora-quad-control", 
+    "nodes/dora-quad-planner",
+    "nodes/dora-quad-imu",
+    "nodes/dora-quad-camera",
+    "nodes/dora-quad-maze",
+]
+resolver = "2"
 
-[profile.dev]
-opt-level = 1 # Enable a small amount of optimization in the dev profile.
-[profile.dev.package."*"]
-opt-level = 3 # Enable a large amount of optimization in the dev profile for dependencies.
-[profile.release]
-codegen-units = 1 # Compile the entire crate as one unit.
-lto = "thin"      # Do a second optimization pass over the entire program, including dependencies.
-
-[dependencies]
-rand = "0.9.1"
-nalgebra = "0.33.2"
-rand_distr = "0.5.1"
-rand_chacha = "0.9.0"
-rerun = "0.24.0"
-thiserror = "2.0.12"
+[workspace.dependencies]
+# Core dependencies
+nalgebra = { version = "0.33.2", features = ["serde-serialize"] }
 serde = { version = "1.0.219", features = ["derive"] }
 serde_yaml = "0.9.34"
-env_logger = "0.11.8"
-log = "0.4.27"
+rand = "0.9.1"
+rand_distr = "0.5.1"
+rand_chacha = "0.9.0"
 rayon = "1.10.0"
+thiserror = "2.0.12"
+log = "0.4.27"
+env_logger = "0.11.8"
+
+# Dora dependencies from local path
+dora-node-api = { path = "/Users/rozgo/vertex/dora/apis/rust/node" }
+arrow = "54.2.1"
+eyre = "0.6"
+
+# Optimization
 osqp = "1.0.1"
+
+# Rerun - only for debugging/dev, nodes use Dora's rerun
+rerun = "0.24.0"
+
+[workspace.package]
+authors = ["Alex Rozgo <alex.rozgo@gmail.com>"]
+edition = "2021"
+version = "0.1.1"
+
+[profile.dev]
+opt-level = 1
+[profile.dev.package."*"]
+opt-level = 3
+[profile.release]
+codegen-units = 1
+lto = "thin"
+
+# Original package for the monolithic quad sim
+[package]
+name = "dora_quad"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+
+[dependencies]
+rand = { workspace = true }
+nalgebra = { workspace = true }
+rand_distr = { workspace = true }
+rand_chacha = { workspace = true }
+rerun = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_yaml = { workspace = true }
+env_logger = { workspace = true }
+log = { workspace = true }
+rayon = { workspace = true }
+osqp = { workspace = true }

@@ -1,0 +1,18 @@
+[package]
+name = "dora-quad-planner"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+
+[dependencies]
+dora-node-api = { workspace = true }
+arrow = { workspace = true }
+nalgebra = { workspace = true }
+serde = { workspace = true }
+serde_yaml = { workspace = true }
+osqp = { workspace = true }
+rand = { workspace = true }
+thiserror = { workspace = true }
+log = { workspace = true }
+eyre = { workspace = true }
+dora_quad = { path = "../.." }
