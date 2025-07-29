@@ -230,7 +230,9 @@ fn main() -> eyre::Result<()> {
                         
                         // Update planner based on schedule
                         for planner_step in &planner_config {
-                            if planner_step.step == step_count as usize {
+                            // Convert step_count to milliseconds (assuming 200Hz = 5ms per step)
+                            let current_step_ms = step_count as usize * 5;
+                            if planner_step.step == current_step_ms {
                                 let current_yaw = current_orientation.euler_angles().2;
                                 if let Some(planner) = create_planner_from_config(
                                     planner_step,

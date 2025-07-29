@@ -166,7 +166,6 @@ fn main() -> eyre::Result<()> {
     let config = load_config(&config_path)?;
     
     let camera = DepthCamera::new(&config.camera);
-    eprintln!("Camera: Initialized with resolution {}x{}", camera.width, camera.height);
     
     let mut quad_state: Option<Vec<f64>> = None;
     let mut obstacles: Vec<(Vector3<f32>, f32)> = Vec::new();
@@ -241,24 +240,6 @@ fn main() -> eyre::Result<()> {
                                 )
                             );
                             
-                            // Only log orientation info once in a while to reduce spam
-                            static mut FRAME_COUNT: u32 = 0;
-                            unsafe {
-                                if FRAME_COUNT % 100 == 0 {
-                                    eprintln!("Camera: Position at {:?}", position);
-                                    eprintln!("Camera: Quad orientation (wxyz): {:?}", orientation);
-                                    
-                                    // Debug: Check camera's actual view direction
-                                    let cam_forward_world = orientation.to_rotation_matrix().matrix() * camera.rotation_transform * Vector3::new(0.0, 0.0, 1.0);
-                                    let cam_up_world = orientation.to_rotation_matrix().matrix() * camera.rotation_transform * Vector3::new(0.0, 1.0, 0.0);
-                                    let cam_right_world = orientation.to_rotation_matrix().matrix() * camera.rotation_transform * Vector3::new(1.0, 0.0, 0.0);
-                                    eprintln!("Camera: Forward direction in world: {:?}", cam_forward_world);
-                                    eprintln!("Camera: Up direction in world: {:?}", cam_up_world);
-                                    eprintln!("Camera: Right direction in world: {:?}", cam_right_world);
-                                    eprintln!("Camera: Maze bounds: {:?}", maze_bounds);
-                                }
-                                FRAME_COUNT += 1;
-                            }
                             
                             let depth_image = camera.render_depth(&position, &orientation, &obstacles, maze_bounds);
                             // Convert to f64 for rerun compatibility
@@ -277,16 +258,6 @@ fn main() -> eyre::Result<()> {
                             let focal_x = (camera.width as f32 / 2.0) / (fov_horizontal / 2.0).tan();
                             let focal_y = (camera.height as f32 / 2.0) / (camera.fov_vertical / 2.0).tan();
                             
-                            // Debug: Log focal lengths occasionally
-                            unsafe {
-                                static mut DEBUG_COUNT: u32 = 0;
-                                if DEBUG_COUNT % 100 == 0 {
-                                    eprintln!("Camera: Focal lengths - X (horizontal): {:.2}, Y (vertical): {:.2}", focal_x, focal_y);
-                                    eprintln!("Camera: FOV - Vertical: {:.2}°, Horizontal: {:.2}°", 
-                                        camera.fov_vertical.to_degrees(), fov_horizontal.to_degrees());
-                                }
-                                DEBUG_COUNT += 1;
-                            }
                             
                             metadata.insert("focal".to_string(),
                                 dora_node_api::Parameter::ListFloat(vec![focal_x as f64, focal_y as f64]));

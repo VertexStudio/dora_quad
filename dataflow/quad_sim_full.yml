@@ -44,7 +44,7 @@ nodes:
     build: cargo build -p dora-quad-maze --release
     path: /Users/rozgo/vertex/dora_quad/target/release/dora-quad-maze
     inputs:
-      tick: dora/timer/millis/10  # 100Hz
+      tick: dora/timer/millis/5  # 200Hz
     outputs:
       - obstacles
       - obstacles_points3d  # For visualization
@@ -59,7 +59,7 @@ nodes:
     build: cargo build -p dora-quad-planner --release
     path: /Users/rozgo/vertex/dora_quad/target/release/dora-quad-planner
     inputs:
-      tick: dora/timer/millis/10  # 100Hz planning
+      tick: dora/timer/millis/5  # 200Hz planning
       state: quad_sim/state
       obstacles: maze/obstacles  # Add obstacle data
     outputs:
@@ -74,7 +74,7 @@ nodes:
     build: cargo build -p dora-quad-control --release
     path: /Users/rozgo/vertex/dora_quad/target/release/dora-quad-control
     inputs:
-      tick: dora/timer/millis/10  # 100Hz control
+      tick: dora/timer/millis/5  # 200Hz control
       state: quad_sim/state
       reference: planner/reference
     outputs:
