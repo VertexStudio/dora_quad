@@ -1,6 +1,5 @@
 [workspace]
 members = [
-    ".",
     "nodes/dora-quad-sim",
     "nodes/dora-quad-control", 
     "nodes/dora-quad-planner",
@@ -24,7 +23,9 @@ log = "0.4.27"
 env_logger = "0.11.8"
 
 # Dora dependencies from local path
-dora-node-api = { path = "/Users/rozgo/vertex/dora/apis/rust/node" }
+# dora-node-api = { path = "../dora/apis/rust/node" }
+dora-node-api = { git = "https://github.com/VertexStudio/dora", branch = "feature/rerun-0.24.0"}
+
 arrow = "54.2.1"
 eyre = "0.6"
 
@@ -47,23 +48,3 @@ opt-level = 3
 codegen-units = 1
 lto = "thin"
 
-# Original package for the monolithic quad sim
-[package]
-name = "dora_quad"
-version.workspace = true
-edition.workspace = true
-authors.workspace = true
-
-[dependencies]
-rand = { workspace = true }
-nalgebra = { workspace = true }
-rand_distr = { workspace = true }
-rand_chacha = { workspace = true }
-rerun = { workspace = true }
-thiserror = { workspace = true }
-serde = { workspace = true }
-serde_yaml = { workspace = true }
-env_logger = { workspace = true }
-log = { workspace = true }
-rayon = { workspace = true }
-osqp = { workspace = true }

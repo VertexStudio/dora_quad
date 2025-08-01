@@ -2,7 +2,9 @@
 
 ## 🔍 Overview
 
-Dora Quad is a minimal quadrotor autonomy framework written in Rust that provides real-time dynamics simulation, trajectory planning, and control with modern visualization capabilities.
+Dora Quad is a distributed quadrotor autonomy framework built on [Dora](https://github.com/dora-rs/dora), providing real-time dynamics simulation, trajectory planning, and control with modern visualization capabilities.
+
+![Peng Quadrotor in Dora-Rerun](assets/peng-dora.jpg)
 
 ![rerun demo](assets/demo.gif)
 
@@ -38,39 +40,7 @@ Dora Quad is a minimal quadrotor autonomy framework written in Rust that provide
 
 ## 🏗️ Architecture
 
-Dora Quad follows a modular architecture that separates concerns and makes the codebase easy to extend.
-
-### Standalone Architecture
-
-```
-dora_quad/
-├── quadrotor.rs         # Core dynamics and physics
-├── error.rs             # Error handling
-├── sensors/             # Sensor simulations
-│   ├── imu.rs           # IMU with bias and noise modeling
-│   └── camera.rs        # Depth camera with ray casting
-├── control/             # Control algorithms
-│   └── pid.rs           # PID controller implementation
-├── planning/            # Trajectory planners
-│   ├── hover.rs         # Basic hovering
-│   ├── manager.rs       # Planner management and transitions
-│   ├── trajectory/      # Trajectory generators
-│   │   ├── line.rs      # Minimum jerk line
-│   │   ├── lissajous.rs # Lissajous curves
-│   │   ├── circle.rs    # Circular paths
-│   │   └── landing.rs   # Landing sequences
-│   └── advanced/        # Complex planners
-│       ├── obstacle_avoidance.rs # Potential field navigation
-│       ├── waypoint.rs  # Multi-waypoint trajectories
-│       └── qp_poly.rs   # QP-based optimization
-└── environment/         # World representation
-    ├── obstacle.rs      # Obstacle primitives
-    └── maze.rs          # Maze generation
-```
-
-### Distributed Architecture (Dora)
-
-The project also includes a distributed implementation using the [Dora](https://github.com/dora-rs/dora) robotics framework:
+Dora Quad uses a distributed architecture powered by the [Dora](https://github.com/dora-rs/dora) robotics framework, where each component runs as a separate node communicating via message passing:
 
 ```
 nodes/
@@ -95,98 +65,88 @@ Each node runs as a separate process and communicates via message passing, enabl
 ### Prerequisites
 
 - [Rust](https://www.rust-lang.org/tools/install)
+- [Dora](https://github.com/dora-rs/dora) installed
 - [rerun-cli](https://rerun.io/docs/getting-started/installing-viewer)
 
 ### Installation from Source
 
-#### Standalone Version
 ```bash
 cargo install rerun-cli
 git clone https://github.com/VertexStudio/dora_quad.git
 cd dora_quad
-cargo run --release config/quad.yaml
 ```
 
-#### Distributed Version (Dora)
-See [nodes/README.md](nodes/README.md) for running the distributed implementation using the Dora robotics framework.
+### Building
 
-## 🎮 Usage Examples
-
-### Basic Simulation
-
-```rust
-use nalgebra::Vector3;
-use dora_quad::{Quadrotor, SimulationError};
-
-fn main() -> Result<(), SimulationError> {
-    // Create a quadrotor with default parameters
-    let mut quad = Quadrotor::new(
-        0.01,  // time step (s)
-        1.3,   // mass (kg)
-        9.81,  // gravity (m/s²)
-        0.01,  // drag coefficient
-        [0.0347563, 0.0, 0.0, 0.0, 0.0458929, 0.0, 0.0, 0.0, 0.0977], // inertia
-    )?;
-    
-    // Simulate one step
-    let thrust = 13.0; // N
-    let torque = Vector3::new(0.0, 0.0, 0.0); // N⋅m
-    quad.update_dynamics_with_controls_euler(thrust, &torque);
-    
-    Ok(())
-}
+Build all nodes in release mode:
+```bash
+cargo build --release --workspace
 ```
 
-### Trajectory Planning
+### Running the Simulation
 
-```rust
-use dora_quad::planning::{PlannerManager, CirclePlanner, PlannerType};
-use nalgebra::Vector3;
-
-// Initialize planner manager
-let mut planner_manager = PlannerManager::new(
-    Vector3::new(0.0, 0.0, 1.0), // initial position
-    0.0,                         // initial yaw
-);
-
-// Create a circular trajectory
-let circle_planner = CirclePlanner {
-    center: Vector3::new(0.0, 0.0, 1.0),
-    radius: 2.0,
-    angular_velocity: 0.5,
-    start_position: Vector3::new(2.0, 0.0, 1.0),
-    start_time: 0.0,
-    duration: 12.56,  // ~2π/0.5
-    start_yaw: 0.0,
-    end_yaw: 0.0,
-    ramp_time: 1.0,
-};
-
-// Set the active planner
-planner_manager.set_planner(PlannerType::Circle(circle_planner));
+1. Start dora coordinator and daemon (if not already running):
+```bash
+dora up
 ```
 
-### Sensor Simulation
-
-```rust
-use dora_quad::sensors::{Imu, Camera};
-
-// IMU with noise
-let mut imu = Imu::new(
-    0.001,  // accelerometer noise std
-    0.02,   // gyroscope noise std
-    0.0001, // accelerometer bias std
-    0.001,  // gyroscope bias std
-)?;
-
-// Depth camera
-let camera = Camera::new(
-    (640, 480),  // resolution
-    60.0,        // vertical FOV (degrees)
-    0.1,         // near plane
-    100.0,       // far plane
-);
+2. Run the simulation:
+```bash
+dora run dataflow/quad_sim_full.yml
 ```
+
+The Rerun viewer should open automatically showing the 3D visualization.
+
+## 📡 Node Communication
+
+Nodes communicate using standardized entity paths and metadata:
+
+### Entity Paths
+- `/world/quad/base_link` - Quadrotor pose
+- `/world/quad/trajectory` - Planned trajectory
+- `/world/quad/desired_position` - Current target position
+- `/world/quad/cam` - Camera pose
+- `/world/quad/cam/depth` - Depth image
+- `/world/maze/obstacles` - Dynamic obstacles
+- `/world/quad/telemetry/*` - Telemetry data
+
+### Metadata Format
+All visualization data includes a `primitive` field:
+- `points3d` - 3D point clouds
+- `lines3d` - 3D line strips
+- `boxes3d` - 3D bounding boxes
+- `depth` - Depth images
+- `series` - Time series data
+
+## 📊 Telemetry
+
+The system publishes comprehensive telemetry under `/world/quad/telemetry/`:
+
+- **Position**: `position/x`, `position/y`, `position/z`
+- **Velocity**: `velocity/x`, `velocity/y`, `velocity/z`  
+- **Acceleration**: `acceleration/x`, `acceleration/y`, `acceleration/z`
+- **Orientation**: `orientation/x`, `orientation/y`, `orientation/z`, `orientation/w`
+- **Angular Velocity**: `angular_velocity/x`, `angular_velocity/y`, `angular_velocity/z`
+- **Control**: `control/thrust`, `control/torque/x`, `control/torque/y`, `control/torque/z`
+- **Desired**: `desired_position/*`, `desired_velocity/*`
+
+## 🎮 Planners
+
+The planner node supports all trajectory types:
+
+### Basic Planners
+- `Hover` - Maintain position
+- `MinimumJerkLine` - Smooth line trajectories
+
+### Trajectory Planners  
+- `Circle` - Circular paths
+- `Lissajous` - Lissajous curves
+- `Landing` - Automated landing
+
+### Advanced Planners
+- `ObstacleAvoidance` - Potential field navigation
+- `MinimumSnapWaypoint` - Multi-waypoint trajectories
+- `QPpolyTraj` - QP-optimized polynomial trajectories
 
 ## ⚙️ Configuration
 
@@ -218,26 +178,28 @@ planner_schedule:
       duration: 3.0
 ```
 
-## 📊 Visualization with Rerun
+## 🔧 Development
 
-Dora Quad integrates with [rerun.io](https://rerun.io) for rich, real-time visualization:
+### Building Individual Nodes
 
-```rust
-// Initialize rerun
-let rec = rerun::RecordingStreamBuilder::new("dora_quad_simulation")
-    .spawn()?;
-
-// Log quadrotor state
-log_data(&rec, &quad, &desired_position, &desired_velocity, 
-         &measured_accel, &measured_gyro)?;
-
-// Log environment
-log_maze_tube(&rec, &maze)?;
-log_maze_obstacles(&rec, &maze)?;
-
-// Log trajectory
-log_trajectory(&rec, &trajectory)?;
+```bash
+cd nodes/dora-quad-sim
+cargo build --release
 ```
+
+### Adding New Nodes
+
+1. Create a new node directory under `nodes/`
+2. Define inputs/outputs in `dataflow/quad_sim_full.yml`
+3. Use standardized entity paths and metadata
+4. Follow the established message passing conventions
+
+## 📝 Notes
+
+- All nodes use Float32Array for visualization data (Float64Array for physics)
+- Entity paths must be absolute (start with `/world/`)
+- The planner node is self-contained with its own planner implementations
+- Camera frustum visualization is automatic when depth metadata includes camera parameters
 
 ## 📄 License
 
@@ -245,9 +207,7 @@ log_trajectory(&rec, &trajectory)?;
 
 ## 📚 Citation
 
-This project is derived from [Peng](https://github.com/makeecat/Peng).
-
-[![Peng](https://raw.githubusercontent.com/makeecat/Peng/main/assets/Peng.svg)](https://github.com/makeecat/Peng)
+Based on [Peng](https://github.com/makeecat/Peng):
 
 ```bibtex
 @software{peng_quad,
