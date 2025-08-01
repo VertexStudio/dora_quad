@@ -12,7 +12,7 @@ Dora Quad is a minimal quadrotor autonomy framework written in Rust that provide
   - High-fidelity quadrotor dynamics with configurable parameters
   - IMU and depth sensor simulation with realistic noise models
   - Optional RK4 integration for accurate dynamics
-  
+ 
 - 🎮 **Advanced Control**
   - PID control for position and attitude with tunable gains
   - Integral windup prevention
@@ -38,7 +38,9 @@ Dora Quad is a minimal quadrotor autonomy framework written in Rust that provide
 
 ## 🏗️ Architecture
 
-Dora Quad follows a modular architecture that separates concerns and makes the codebase easy to extend:
+Dora Quad follows a modular architecture that separates concerns and makes the codebase easy to extend.
+
+### Standalone Architecture
 
 ```
 dora_quad/
@@ -66,6 +68,28 @@ dora_quad/
     └── maze.rs          # Maze generation
 ```
 
+### Distributed Architecture (Dora)
+
+The project also includes a distributed implementation using the [Dora](https://github.com/dora-rs/dora) robotics framework:
+
+```
+nodes/
+├── dora-quad-sim/       # Physics simulation node
+├── dora-quad-control/   # PID controller node
+├── dora-quad-planner/   # Trajectory planning node (self-contained)
+├── dora-quad-camera/    # Depth camera sensor node
+└── dora-quad-maze/      # Environment/obstacles node
+
+dataflow/
+└── quad_sim_full.yml    # Dora dataflow configuration
+```
+
+Each node runs as a separate process and communicates via message passing, enabling:
+- Distributed computing across multiple machines
+- Hot-reloading of individual components
+- Language-agnostic node implementation
+- Better fault isolation
+
 ## 🚀 Getting Started
 
 ### Prerequisites
@@ -75,12 +99,16 @@ dora_quad/
 
 ### Installation from Source
 
+#### Standalone Version
 ```bash
 cargo install rerun-cli
 git clone https://github.com/VertexStudio/dora_quad.git
-cd Dora Quad
+cd dora_quad
 cargo run --release config/quad.yaml
 ```
+
+#### Distributed Version (Dora)
+See [nodes/README.md](nodes/README.md) for running the distributed implementation using the Dora robotics framework.
 
 ## 🎮 Usage Examples
 

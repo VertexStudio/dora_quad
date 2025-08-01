@@ -386,8 +386,15 @@ fn main() -> eyre::Result<()> {
                         }
 
                         // Get desired trajectory from planner
+                        let current_yaw = current_orientation.euler_angles().2;
                         let (desired_position, desired_velocity, desired_yaw) = planner_manager
-                            .update(current_position, current_velocity, time, &obstacles)?;
+                            .update(
+                                current_position,
+                                current_velocity,
+                                time,
+                                &obstacles,
+                                current_yaw,
+                            )?;
 
                         // Update trajectory history for visualization (matching original)
                         // Only add point if it's far enough from the last logged point

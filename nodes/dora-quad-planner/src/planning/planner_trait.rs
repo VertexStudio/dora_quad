@@ -22,7 +22,6 @@ pub trait Planner {
         time: f32,
     ) -> (Vector3<f32>, Vector3<f32>, f32);
 
-    #[allow(dead_code)]
     fn is_finished(&self, current_position: Vector3<f32>, time: f32) -> Result<bool, PlannerError>;
 }
 
@@ -90,7 +89,6 @@ impl PlannerType {
         }
     }
 
-    #[allow(dead_code)]
     pub fn is_finished(
         &self,
         current_position: Vector3<f32>,
@@ -129,7 +127,17 @@ impl PlannerManager {
         current_velocity: Vector3<f32>,
         time: f32,
         obstacles: &[Obstacle],
+        current_yaw: f32,
     ) -> Result<(Vector3<f32>, Vector3<f32>, f32), PlannerError> {
+        // Check if current planner is finished and switch to hover if needed
+        if self.current_planner.is_finished(current_position, time)? {
+            eprintln!("Time: {:.2} s, Switching to Hover", time);
+            self.current_planner = PlannerType::Hover(HoverPlanner {
+                target_position: current_position,
+                target_yaw: current_yaw,
+            });
+        }
+
         // Update obstacle avoidance planner if needed
         if let PlannerType::ObstacleAvoidance(ref mut planner) = self.current_planner {
             planner.obstacles = obstacles.to_vec();
