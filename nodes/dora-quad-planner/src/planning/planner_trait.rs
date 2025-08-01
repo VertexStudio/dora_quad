@@ -1,4 +1,4 @@
-use nalgebra::{UnitQuaternion, Vector3};
+use nalgebra::Vector3;
 use serde::Deserialize;
 use thiserror::Error;
 
@@ -22,6 +22,7 @@ pub trait Planner {
         time: f32,
     ) -> (Vector3<f32>, Vector3<f32>, f32);
 
+    #[allow(dead_code)]
     fn is_finished(&self, current_position: Vector3<f32>, time: f32) -> Result<bool, PlannerError>;
 }
 
@@ -42,8 +43,21 @@ use crate::planning::{
 #[derive(Debug, Clone)]
 pub struct Obstacle {
     pub position: Vector3<f32>,
+    #[allow(dead_code)] // May be used for dynamic obstacle avoidance
     pub velocity: Vector3<f32>,
+    #[allow(dead_code)] // Should be used for proper collision detection
     pub radius: f32,
+}
+
+#[allow(dead_code)]
+impl Obstacle {
+    pub fn new(position: Vector3<f32>, velocity: Vector3<f32>, radius: f32) -> Self {
+        Self {
+            position,
+            velocity,
+            radius,
+        }
+    }
 }
 
 pub enum PlannerType {
@@ -76,6 +90,7 @@ impl PlannerType {
         }
     }
 
+    #[allow(dead_code)]
     pub fn is_finished(
         &self,
         current_position: Vector3<f32>,
@@ -111,7 +126,6 @@ impl PlannerManager {
     pub fn update(
         &mut self,
         current_position: Vector3<f32>,
-        current_orientation: UnitQuaternion<f32>,
         current_velocity: Vector3<f32>,
         time: f32,
         obstacles: &[Obstacle],
